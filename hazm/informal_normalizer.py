@@ -3,12 +3,12 @@
 
 import re
 from pathlib import Path
+import math
 
 from hazm.lemmatizer import Lemmatizer
 from hazm.normalizer import Normalizer
 from hazm.sentence_tokenizer import SentenceTokenizer
 from hazm.stemmer import Stemmer
-from hazm.utils import NUMBERS
 from hazm.utils import default_verbs
 from hazm.utils import informal_verbs
 from hazm.utils import informal_words
@@ -43,6 +43,9 @@ class InformalNormalizer(Normalizer):
         self.lemmatizer = Lemmatizer()
         self.ilemmatizer = InformalLemmatizer()
         self.stemmer = Stemmer()
+
+        self.word_entries = self.lemmatizer.words
+        self.total_frequency = sum(entry[0] for entry in self.word_entries.values())
         super().__init__(**kargs)
 
         self.sent_tokenizer = SentenceTokenizer()
@@ -116,34 +119,54 @@ class InformalNormalizer(Normalizer):
             The token with correct spacing.
         """
 
-        def shekan(token):
-            res = [""]
-            for i in token:
-                res[-1] += i
-                if i in {"ا", "د", "ذ", "ر", "ز", "ژ", "و", *list(NUMBERS)}:
-                    res.append("")
-            while "" in res:
-                res.remove("")
-            return res
-
-        def perm(lst):
-            if len(lst) > 1:
-                up = perm(lst[1:])
-            else:
-                return [lst]
-            res = []
-            for i in up:
-                res.append([lst[0], *i])
-                res.append([lst[0] + i[0], *i[1:]])
-            res.sort(key=len)
-            return res
-
         token = re.sub(r"(.)\1{2,}", r"\1", token)
-        ps = perm(shekan(token))
-        for c in ps:
-            if {self.ilemmatizer.lemmatize(x) for x in c}.issubset(self.words):
-                return " ".join(c)
-        return token
+        letters = token.replace("\u200c", "").replace(" ", "")
+        if not letters or not self.words:
+            return token
+
+
+        lemma_weight = 0.000001
+        text_length = len(letters)
+
+        best_scores = [-math.inf] * (text_length + 1)
+        best_scores[0] = 0.0
+
+        last_word_starts = [None] * (text_length + 1)
+
+        for start in range(text_length):
+            if best_scores[start] == -math.inf:
+                continue
+
+            for end in range(start + 1, text_length + 1):
+                word = letters[start:end]
+                lemma = self.ilemmatizer.lemmatize(word).split("#", 1)[0]
+                if lemma not in self.words:
+                    continue
+
+                word_entry = self.word_entries.get(lemma, (0,))
+                frequency = max(1, word_entry[0])
+                word_score = math.log(frequency / self.total_frequency)
+                if word not in self.words:
+                    word_score += math.log(lemma_weight)
+
+                candidate_score = best_scores[start] + word_score
+                if candidate_score > best_scores[end]:
+                    best_scores[end] = candidate_score
+                    last_word_starts[end] = start
+
+        if last_word_starts[text_length] is None:
+            return token
+
+        words = []
+        end = text_length
+        while end > 0:
+            start = last_word_starts[end]
+            words.append(letters[start:end])
+            end = start
+
+        words.reverse()
+        output = " ".join(words)
+        return self.correct_spacing(output)
 
     def normalized_word(self: "InformalNormalizer", word: str) -> list[str]:
         """Returns the normalized forms of the word.
