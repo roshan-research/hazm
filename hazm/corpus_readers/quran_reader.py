@@ -14,6 +14,17 @@ buckwalter_transliteration = maketrans(
 )
 
 
+def _parse_location(location: str) -> tuple[int, ...]:
+    """Parse a corpus location field like ``(1:1:1:1)`` into a tuple of integers."""
+    msg = f"Invalid corpus location: {location!r}"
+    if not (location.startswith("(") and location.endswith(")")):
+        raise ValueError(msg)
+    try:
+        return tuple(int(coordinate) for coordinate in location[1:-1].split(":"))
+    except ValueError as error:
+        raise ValueError(msg) from error
+
+
 class QuranReader:
     """This class includes functions for reading the Quranic Arabic corpus.
 
@@ -54,7 +65,7 @@ class QuranReader:
                 parts = line.strip().split("\t")
 
                 part = {
-                    "loc": eval(parts[0].replace(":", ",")),
+                    "loc": _parse_location(parts[0]),
                     "text": parts[1].translate(buckwalter_transliteration),
                     "tag": parts[2],
                 }
