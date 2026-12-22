@@ -242,16 +242,16 @@ class WordTokenizer(TokenizerI, TokenizerProtocol):
         if len(tokens) <= 1:
             return tokens
 
-        result = [""]
+        result = []
         for token in reversed(tokens):
-            if token in self.before_verbs or (
-                result[-1] in self.after_verbs and token in self.verbe
+            if result and (
+                token in self.before_verbs or (result[-1] in self.after_verbs and token in self.verbe)
             ):
                 result[-1] = f"{token}_{result[-1]}"
             else:
                 result.append(token)
 
-        return list(reversed(result[1:]))
+        return list(reversed(result))
 
 
 def word_tokenize(text: str) -> list[str]:
