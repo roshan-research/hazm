@@ -70,8 +70,14 @@ class TestWordTokenizer:
         expected = "دیگه میخوام ترک تحصیل کنم 😂 😂 😂"
         assert actual == expected
 
+    def test_tokenize_incomplete_future_verb(self: "TestWordTokenizer", tokenizer):
+        assert tokenizer.tokenize("من خواهم") == ["من", "خواهم"]
+        assert tokenizer.tokenize("او نخواهد") == ["او", "نخواهد"]
+
     @pytest.mark.parametrize(("words", "expected"), [
         (["خواهد", "رفت"], ["خواهد_رفت"]),
+        (["من", "خواهم"], ["من", "خواهم"]),
+        (["او", "نخواهد"], ["او", "نخواهد"]),
         (["رفته", "است"], ["رفته_است"]),
         (["گفته", "شده", "است"], ["گفته_شده_است"]),
         (["گفته", "خواهد", "شد"], ["گفته_خواهد_شد"]),
