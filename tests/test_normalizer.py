@@ -136,3 +136,11 @@ class TestNormazlier:
 
     def test_token_spacing(self: "TestNormazlier", normalizer, text, expected):
         assert normalizer.token_spacing(text) == expected
+
+    @pytest.mark.parametrize(("text", "expected"), [
+        ("قیمت 12.5 درصد", "قیمت ۱۲٫۵ درصد"),
+        ("۱۲٬۵۰۰", "۱۲٬۵۰۰"),
+        ("۱۲٫۵", "۱۲٫۵"),
+    ])
+    def test_normalize_persian_decimal_separators(self, normalizer, text, expected):
+        assert normalizer.normalize(text) == expected
