@@ -60,7 +60,7 @@ class WordTokenizer(TokenizerI, TokenizerProtocol):
         self.replace_numbers = replace_numbers
         self.replace_hashtags = replace_hashtags
 
-        self.pattern = re.compile(r'([؟!?]+|[\d.:]+|[:.،؛»\])}"«\[({/\\])')
+        self.pattern = re.compile(r'([؟!?]+|[\d.:٫٬]+|[:.،؛»\])}"«\[({/\\])')
 
         self.emoji_pattern = re.compile(
             "["
